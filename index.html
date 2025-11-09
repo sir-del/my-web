@@ -1,0 +1,341 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>愚人节快乐</title>
+  
+  <!-- 引入外部资源 -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link href="https://cdn.misdeliver.net/npm/font-awesome@4.7.0/css/font-awesome.min.css" rel="stylesheet">
+  
+  <!-- Tailwind 配置 -->
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            primary: '#ff4d6d',
+            secondary: '#4cc9f0',
+            accent: '#7209b7',
+          },
+          fontFamily: {
+            comic: ['Comic Sans MS', 'cursive', 'sans-serif'],
+          },
+        },
+      }
+    }
+  </script>
+  
+  <!-- 自定义工具类 -->
+  <style type="text/tailwindcss">
+    @layer utilities {
+      .content-auto {
+        content-visibility: auto;
+      }
+      .popup-shadow {
+        box-shadow: 0 5px 15px rgba(0, 0, 0, 0.15);
+      }
+      .float {
+        animation: float 3s ease-in-out infinite;
+      }
+      .pulse-border {
+        animation: pulse-border 2s infinite;
+      }
+      @keyframes float {
+        0%, 100% { transform: translateY(0); }
+        50% { transform: translateY(-10px); }
+      }
+      @keyframes pulse-border {
+        0% { box-shadow: 0 0 0 0 rgba(255, 77, 109, 0.7); }
+        70% { box-shadow: 0 0 0 15px rgba(255, 77, 109, 0); }
+        100% { box-shadow: 0 0 0 0 rgba(255, 77, 109, 0); }
+      }
+      .popup-appear {
+        animation: popup-appear 0.5s cubic-bezier(0.18, 0.89, 0.32, 1.28);
+      }
+      @keyframes popup-appear {
+        0% { transform: translate(-50%, -50%) scale(0); opacity: 0; }
+        70% { transform: translate(-50%, -50%) scale(1.1); }
+        100% { transform: translate(-50%, -50%) scale(1); opacity: 1; }
+      }
+    }
+  </style>
+</head>
+<body class="min-h-screen bg-gradient-to-br from-pink-50 to-blue-50 dark:from-gray-900 dark:to-gray-800 flex flex-col items-center justify-center p-4 transition-all duration-500 overflow-hidden">
+  
+  <!-- 背景装饰 -->
+  <div class="fixed inset-0 -z-10 overflow-hidden">
+    <div class="absolute top-1/4 left-1/5 w-64 h-64 bg-primary/10 rounded-full blur-3xl"></div>
+    <div class="absolute bottom-1/3 right-1/4 w-80 h-80 bg-secondary/10 rounded-full blur-3xl"></div>
+  </div>
+  
+  <!-- 页面标题 -->
+  <h1 class="text-[clamp(1.8rem,5vw,3rem)] font-comic font-bold text-transparent bg-clip-text bg-gradient-to-r from-primary to-accent mb-6 text-center">
+    愚人节特别礼物
+  </h1>
+  
+  <!-- 主按钮 -->
+  <button id="giftButton" class="bg-gradient-to-r from-primary to-secondary text-white font-comic font-bold py-4 px-8 rounded-full text-xl shadow-lg transform transition-all duration-300 hover:scale-105 active:scale-95 focus:outline-none pulse-border float">
+    <i class="fa fa-gift mr-2"></i>点击打开愚人节礼物
+  </button>
+  
+  <!-- 提示文字 -->
+  <p class="mt-6 text-gray-600 dark:text-gray-300 font-comic text-center max-w-md">
+    注意：点击后可能会有"惊喜"发生哦！愚人节快乐！
+  </p>
+  
+  <!-- 装饰元素 -->
+  <div class="absolute top-10 left-10 text-primary/20 text-4xl rotate-12">
+    <i class="fa fa-smile-o"></i>
+  </div>
+  <div class="absolute bottom-10 right-10 text-secondary/20 text-4xl -rotate-12">
+    <i class="fa fa-laugh-beam"></i>
+  </div>
+  
+  <!-- 弹窗容器 -->
+  <div id="popupContainer" class="fixed inset-0 pointer-events-none z-50"></div>
+  
+  <script>
+    // 30种不同的弹窗内容（中文）
+    const popupTexts = [
+      "愚人节快乐！😜",
+      "你被整蛊啦！哈哈哈！",
+      "惊喜不惊喜？意外不意外？",
+      "上当了吧！愚人节快乐！",
+      "祝你愚人节开心一整天！",
+      "这只是个小玩笑啦～",
+      "嘿嘿，被我骗到了吧！",
+      "愚人节快乐，我的朋友！",
+      "别生气呀，开玩笑的～",
+      "惊喜就是没有惊喜！",
+      "愚人节，不愚人怎么行？",
+      "哈哈，你真的点了！",
+      "节日快乐，笑一笑十年少！",
+      "这是你的愚人节特别礼物🎁",
+      "上当一次，开心一天！",
+      "愚人节快乐，天天开心！",
+      "别当真，只是玩笑而已！",
+      "恭喜你，获得愚人大奖！",
+      "愚人无罪，开心万岁！",
+      "你的反应太可爱了！",
+      "愚人节，就是要开心！",
+      "被整蛊的感觉怎么样？",
+      "节日快乐，笑口常开！",
+      "这是一个善意的玩笑～",
+      "愚人节快乐，愿你开心！",
+      "哈哈，成功愚弄了你！",
+      "愚人节，快乐就对了！",
+      "别介意，节日快乐哦！",
+      "你的愚人节惊喜已查收！",
+      "笑一笑，愚人节快乐！"
+    ];
+    
+    // 弹窗背景颜色方案
+    const popupStyles = [
+      "bg-red-100 text-red-800 border-red-200",
+      "bg-blue-100 text-blue-800 border-blue-200",
+      "bg-green-100 text-green-800 border-green-200",
+      "bg-yellow-100 text-yellow-800 border-yellow-200",
+      "bg-purple-100 text-purple-800 border-purple-200",
+      "bg-pink-100 text-pink-800 border-pink-200",
+      "bg-indigo-100 text-indigo-800 border-indigo-200",
+      "bg-teal-100 text-teal-800 border-teal-200",
+      "bg-orange-100 text-orange-800 border-orange-200",
+      "bg-rose-100 text-rose-800 border-rose-200"
+    ];
+    
+    // 图标集合
+    const icons = [
+      "fa-laugh-beam", "fa-smile-o", "fa-grin", "fa-surprise", 
+      "fa-gift", "fa-birthday-cake", "fa-star", "fa-confetti-cannon",
+      "fa-joke-wink", "fa-clown", "fa-magic", "fa-thumbs-up"
+    ];
+    
+    // 获取元素
+    const giftButton = document.getElementById('giftButton');
+    const popupContainer = document.getElementById('popupContainer');
+    
+    // 点击按钮生成弹窗
+    giftButton.addEventListener('click', () => {
+      // 播放点击音效
+      playSound('pop');
+      
+      // 按钮状态变化
+      giftButton.disabled = true;
+      giftButton.innerHTML = '<i class="fa fa-spinner fa-spin mr-2"></i>正在准备惊喜...';
+      giftButton.classList.remove('pulse-border', 'float');
+      
+      // 延迟生成弹窗，增加期待感
+      setTimeout(() => {
+        // 播放惊喜音效
+        playSound('surprise');
+        
+        // 分批生成100个弹窗，避免性能问题
+        let count = 0;
+        const interval = setInterval(() => {
+          if (count < 100) {
+            createPopup();
+            count++;
+          } else {
+            clearInterval(interval);
+            // 更新按钮文本
+            giftButton.innerHTML = '<i class="fa fa-check mr-2"></i>惊喜已送达！';
+            giftButton.classList.add('bg-green-500');
+            giftButton.classList.remove('from-primary', 'to-secondary');
+          }
+        }, 60); // 每60ms生成一个弹窗
+      }, 800);
+    });
+    
+    // 创建单个弹窗
+    function createPopup() {
+      // 创建弹窗元素
+      const popup = document.createElement('div');
+      
+      // 随机选择内容、样式和图标
+      const text = popupTexts[Math.floor(Math.random() * popupTexts.length)];
+      const style = popupStyles[Math.floor(Math.random() * popupStyles.length)];
+      const icon = icons[Math.floor(Math.random() * icons.length)];
+      
+      // 随机大小
+      const size = Math.floor(Math.random() * 3) + 1; // 1-3
+      const sizeClass = size === 1 ? 'text-sm p-2 w-36' : 
+                       size === 2 ? 'text-base p-3 w-48' : 
+                                    'text-lg p-4 w-60';
+      
+      // 设置弹窗样式
+      popup.className = `absolute rounded-lg border ${style} ${sizeClass} popup-shadow flex items-center justify-center transition-all duration-300 pointer-events-auto popup-appear opacity-0`;
+      
+      // 设置弹窗内容
+      popup.innerHTML = `<i class="fa ${icon} mr-2"></i>${text}`;
+      
+      // 随机初始位置
+      const startX = Math.random() * window.innerWidth;
+      const startY = Math.random() * window.innerHeight;
+      popup.style.left = `${startX}px`;
+      popup.style.top = `${startY}px`;
+      
+      // 确保弹窗居中显示
+      popup.style.transform = 'translate(-50%, -50%)';
+      
+      // 添加到容器
+      popupContainer.appendChild(popup);
+      
+      // 触发显示动画
+      setTimeout(() => {
+        popup.style.opacity = '1';
+      }, 10);
+      
+      // 随机移动参数
+      const speedX = (Math.random() - 0.5) * 4; // -2 到 2 之间
+      const speedY = (Math.random() - 0.5) * 4; // -2 到 2 之间
+      const rotationSpeed = (Math.random() - 0.5) * 2; // -1 到 1 之间
+      
+      // 动画函数
+      function animate() {
+        if (!popup.parentNode) return; // 弹窗已被移除，停止动画
+        
+        // 获取当前位置
+        let x = parseFloat(popup.style.left);
+        let y = parseFloat(popup.style.top);
+        let rotation = parseFloat(popup.dataset.rotation) || 0;
+        
+        // 更新位置和旋转
+        x += speedX;
+        y += speedY;
+        rotation += rotationSpeed;
+        
+        // 存储旋转值
+        popup.dataset.rotation = rotation;
+        
+        // 边界检测 - 反弹效果
+        if (x < 0) {
+          x = 0;
+          speedX = -speedX * (0.8 + Math.random() * 0.4); // 能量损失
+        } else if (x > window.innerWidth) {
+          x = window.innerWidth;
+          speedX = -speedX * (0.8 + Math.random() * 0.4);
+        }
+        
+        if (y < 0) {
+          y = 0;
+          speedY = -speedY * (0.8 + Math.random() * 0.4);
+        } else if (y > window.innerHeight) {
+          y = window.innerHeight;
+          speedY = -speedY * (0.8 + Math.random() * 0.4);
+        }
+        
+        // 应用新位置和旋转
+        popup.style.left = `${x}px`;
+        popup.style.top = `${y}px`;
+        popup.style.transform = `translate(-50%, -50%) rotate(${rotation}deg)`;
+        
+        // 继续动画
+        requestAnimationFrame(animate);
+      }
+      
+      // 开始动画
+      animate();
+      
+      // 点击弹窗关闭
+      popup.addEventListener('click', () => {
+        playSound('pop');
+        popup.style.opacity = '0';
+        popup.style.transform = `translate(-50%, -50%) scale(0) rotate(${rotationSpeed}deg)`;
+        setTimeout(() => popup.remove(), 300);
+      });
+      
+      // 随机时间后自动消失（5-15秒）
+      const autoRemoveTime = 5000 + Math.random() * 10000;
+      setTimeout(() => {
+        if (popup.parentNode) {
+          popup.style.opacity = '0';
+          popup.style.transform = `translate(-50%, -50%) scale(0) rotate(${rotationSpeed}deg)`;
+          setTimeout(() => popup.remove(), 300);
+        }
+      }, autoRemoveTime);
+    }
+    
+    // 播放简单音效
+    function playSound(type) {
+      try {
+        const audioContext = new (window.AudioContext || window.webkitAudioContext)();
+        const oscillator = audioContext.createOscillator();
+        const gainNode = audioContext.createGain();
+        
+        oscillator.connect(gainNode);
+        gainNode.connect(audioContext.destination);
+        
+        // 不同类型的音效
+        if (type === 'pop') {
+          oscillator.type = 'sine';
+          oscillator.frequency.setValueAtTime(800, audioContext.currentTime);
+          oscillator.frequency.exponentialRampToValueAtTime(0.001, audioContext.currentTime + 0.2);
+          gainNode.gain.setValueAtTime(0.1, audioContext.currentTime);
+        } else if (type === 'surprise') {
+          oscillator.type = 'square';
+          oscillator.frequency.setValueAtTime(330, audioContext.currentTime);
+          oscillator.frequency.setValueAtTime(440, audioContext.currentTime + 0.1);
+          oscillator.frequency.setValueAtTime(550, audioContext.currentTime + 0.2);
+          oscillator.frequency.setValueAtTime(660, audioContext.currentTime + 0.3);
+          oscillator.frequency.exponentialRampToValueAtTime(0.001, audioContext.currentTime + 0.8);
+          gainNode.gain.setValueAtTime(0.05, audioContext.currentTime);
+        }
+        
+        oscillator.start();
+        oscillator.stop(audioContext.currentTime + (type === 'pop' ? 0.2 : 0.8));
+      } catch (e) {
+        // 不支持Web Audio API时忽略
+        console.log('音效播放失败:', e);
+      }
+    }
+    
+    // 深色模式支持
+    if (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches) {
+      document.documentElement.classList.add('dark');
+    }
+  </script>
+</body>
+</html>
+    
